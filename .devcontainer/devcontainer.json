@@ -1,0 +1,13 @@
+{
+  "name": "Yesterday's Bookings (Node 22)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "npm ci && ([ -f .env ] || cp .env.example .env)",
+  "forwardPorts": [5173, 3007],
+  "portsAttributes": {
+    "5173": { "label": "Booking calendar", "onAutoForward": "openPreview" },
+    "3007": { "label": "Bookings API" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["dbaeumer.vscode-eslint", "vitest.explorer"] }
+  }
+}

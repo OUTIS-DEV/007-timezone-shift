@@ -1,0 +1,60 @@
+{
+  "id": "007-timezone-shift",
+  "number": "007",
+  "title": "Yesterday's Bookings",
+  "summary": "The booking calendar shows every appointment one day early for staff west of UTC.",
+  "difficulty": "Beginner",
+  "type": "Debug",
+  "estimatedMinutes": 25,
+  "stack": [
+    "React",
+    "TypeScript",
+    "Express"
+  ],
+  "skills": [
+    "dates-and-time-zones",
+    "javascript-date",
+    "react",
+    "debugging"
+  ],
+  "status": "live",
+  "incident": "Northgate Physio's booking calendar is right in London, but the clinic's New York desk sees every appointment one day early. Tuesday's patients sit under Monday, Monday's first appointments disappear from the week, and a booking added for Thursday shows up on Wednesday. The API returns the correct dates.",
+  "expectedBehavior": [
+    "Each booking appears under the day it was booked for, whatever the receptionist's time zone.",
+    "The details panel shows the booked date, for example Tuesday 14 March 2028 for BK-2041.",
+    "A booking added for a date in the form appears under that date straight away."
+  ],
+  "evidence": [
+    "GET /api/bookings?from=2028-03-13&to=2028-03-19 → BK-2041 \"date\": \"2028-03-14\", \"start\": \"09:30\"",
+    "Europe/London browser · BK-2041 shown under Tuesday 14 March · details: Tuesday 14 March 2028 · 09:30–10:00",
+    "America/New_York browser · BK-2041 shown under Monday 13 March · details: Monday 13 March 2028 · 09:30–10:00",
+    "npm test · calendar in America/New_York › shows the booked date — expected \"Tuesday 14 March 2028\", received \"Monday 13 March 2028\""
+  ],
+  "evidenceTitle": "booking calendar · the same booking seen from two desks",
+  "mission": "Reproduce the shift in a time zone west of UTC, find where the booking's date stops being a plain calendar date, then make every booking land on its own day in every time zone.",
+  "hints": [
+    "The API returns the right date. Follow BK-2041 from the JSON response to the column it is drawn in. Where does \"2028-03-14\" stop being a string?",
+    "Try new Date('2028-03-14').toString() with TZ=America/New_York and with TZ=Europe/London. A date-only ISO string is read as midnight UTC, but the calendar reads it back in local time.",
+    "Treat the diary date as a plain date: build local midnight from its year, month and day parts (week.ts already has dateFromKey for ?week=), or keep parsing, grouping and formatting all in UTC."
+  ],
+  "prerequisites": "You need Node.js 20+ (22 recommended) and npm. No database or Docker is required.",
+  "setup": [
+    {
+      "title": "Install dependencies",
+      "commands": "npm ci\ncp .env.example .env"
+    },
+    {
+      "title": "Run the API and the calendar",
+      "commands": "npm run api\nnpm run dev",
+      "note": "Use two terminals. The API listens on 127.0.0.1:3007 and the calendar on localhost:5173, opening on the week of Monday 13 March 2028."
+    },
+    {
+      "title": "See the New York desk's view",
+      "commands": "npm test",
+      "note": "The tests run the calendar in London, Tokyo, New York and Los Angeles. In the browser, use DevTools → Sensors to override the time zone."
+    }
+  ],
+  "investigate": "Compare the API response for BK-2041 with where the calendar draws it in Europe/London and in America/New_York. Trace the booking from fetchBookings() through to the day column and the details panel, and check what each step does with the 'YYYY-MM-DD' string. Keep the API contract, the week grid and the new-booking form behaving as they do now.",
+  "testCommand": "npm test",
+  "verifyNote": "The API and week-arithmetic tests pass on the starter. The calendar tests intentionally fail in America/New_York and America/Los_Angeles until the bug is fixed: they check which column each booking is drawn in, the date in the details panel, and where a new booking appears."
+}
